@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segmentação RFM</title>
+<style>
+:root {
+  --deck-bg: #f7f7f5;
+  --deck-surface: #ffffff;
+  --deck-surface-2: #f1f1ee;
+  --deck-border: #e2e1dc;
+  --deck-text: #1a1a18;
+  --deck-text-muted: #6b6a63;
+  --deck-accent: #3454d1;
+  --deck-accent-weak: #e8ecfb;
+  --deck-success: #1f8a5f;
+  --deck-warning: #b8860b;
+  --deck-danger: #c0392b;
+  --deck-radius: 12px;
+  --deck-shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.04);
+  --deck-sp-1: 4px; --deck-sp-2: 8px; --deck-sp-3: 16px;
+  --deck-sp-4: 24px; --deck-sp-5: 32px; --deck-sp-6: 48px;
+  --deck-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --hue-blue: #0b3d91;
+  --hue-orange: #b45309;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --deck-bg: #14161c; --deck-surface: #1b1e26; --deck-surface-2: #20232c;
+    --deck-border: #2b2f3a; --deck-text: #e9e9e7; --deck-text-muted: #a3a29b;
+    --deck-accent: #7c93ff; --deck-accent-weak: #232a4d;
+    --deck-success: #4fd396; --deck-warning: #e0b64a; --deck-danger: #f0776b;
+    --hue-blue: #4a7be0; --hue-orange: #e0832f;
+  }
+}
+:root[data-theme="dark"] {
+  --deck-bg: #14161c; --deck-surface: #1b1e26; --deck-surface-2: #20232c;
+  --deck-border: #2b2f3a; --deck-text: #e9e9e7; --deck-text-muted: #a3a29b;
+  --deck-accent: #7c93ff; --deck-accent-weak: #232a4d;
+  --deck-success: #4fd396; --deck-warning: #e0b64a; --deck-danger: #f0776b;
+  --hue-blue: #4a7be0; --hue-orange: #e0832f;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--deck-bg); color: var(--deck-text);
+  font-family: var(--deck-font); line-height: 1.5; overflow-x: hidden;
+}
+.deck-container { max-width: 1120px; margin: 0 auto; padding: 0 var(--deck-sp-4); width: 100%; }
+.deck-container.wide { max-width: 1280px; }
+.deck-card {
+  background: var(--deck-surface); border: 1px solid var(--deck-border);
+  border-radius: var(--deck-radius); box-shadow: var(--deck-shadow);
+}
+.deck-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  background: var(--deck-accent-weak); color: var(--deck-accent);
+}
+.deck-badge.success { background: color-mix(in srgb, var(--deck-success) 15%, transparent); color: var(--deck-success); }
+.deck-badge.warning { background: color-mix(in srgb, var(--deck-warning) 15%, transparent); color: var(--deck-warning); }
+.deck-badge.danger  { background: color-mix(in srgb, var(--deck-danger) 15%, transparent); color: var(--deck-danger); }
+
+.muted { color: var(--deck-text-muted); }
+.tw { overflow-x: auto; }
+
+/* heatmaps */
+.hm { border-collapse: separate; border-spacing: 2px; font-size: .82rem; width: 100%; }
+.hm th { font-weight: 500; color: var(--deck-text-muted); text-align: left; padding: 4px 8px; white-space: nowrap; }
+.hm thead th { text-align: center; }
+.hm td { text-align: center; padding: 7px 6px; border-radius: 5px; font-variant-numeric: tabular-nums; min-width: 46px; }
+.hm tr.dim { opacity: .28; }
+.hm.rot thead th { vertical-align: bottom; height: 118px; padding: 4px 1px; }
+.hm.rot thead th span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; }
+.hm.rot td { padding: 7px 1px; min-width: 32px; font-size: .74rem; }
+.legend { font-size: .78rem; color: var(--deck-text-muted); margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+.legend i { display: inline-block; width: 70px; height: 8px; border-radius: 4px; }
+.legend i.b { background: linear-gradient(90deg, color-mix(in srgb, var(--hue-blue) 5%, var(--deck-surface)), var(--hue-blue)); }
+.legend i.o { background: linear-gradient(90deg, color-mix(in srgb, var(--hue-orange) 5%, var(--deck-surface)), var(--hue-orange)); }
+
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+
+.slide-section { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: var(--deck-sp-6) 0; border-bottom: 1px solid var(--deck-border); }
+.eyebrow { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--deck-accent); font-weight: 600; margin-bottom: var(--deck-sp-2); }
+h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1.05; margin: 0 0 var(--deck-sp-3); font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: clamp(1.45rem, 3vw, 2.15rem); line-height: 1.2; margin: 0 0 var(--deck-sp-4); font-weight: 650; max-width: 920px; letter-spacing: -.01em; }
+h3 { font-size: 1rem; margin: 0 0 var(--deck-sp-2); font-weight: 650; }
+p { margin: 0 0 var(--deck-sp-3); }
+.lead { font-size: 1.2rem; color: var(--deck-text-muted); max-width: 720px; }
+.grid { display: grid; gap: var(--deck-sp-3); }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.card { padding: var(--deck-sp-4); }
+.kpi-l { color: var(--deck-text-muted); font-size: .85rem; }
+.kpi-v { font-size: 2.1rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; margin: 2px 0 6px; }
+.kpi-s { font-size: .85rem; color: var(--deck-text-muted); }
+ul.plain { margin: 0; padding-left: 1.1rem; } ul.plain li { margin-bottom: 8px; }
+.note { font-size: .82rem; color: var(--deck-text-muted); margin-top: var(--deck-sp-3); max-width: 900px; }
+table.t { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.t th, table.t td { padding: 9px 10px; border-bottom: 1px solid var(--deck-border); text-align: right; font-variant-numeric: tabular-nums; }
+table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t th { color: var(--deck-text-muted); font-weight: 500; font-size: .8rem; white-space: nowrap; }
+table.t td.l, table.t th.l { text-align: left; }
+.bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--deck-accent); vertical-align: middle; margin-right: 6px; }
+.two-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px,100%), 1fr)); gap: var(--deck-sp-4); align-items: start; }
+.two-views.stack { grid-template-columns: 1fr; }
+.view-t { font-size: .82rem; font-weight: 600; margin-bottom: 4px; }
+.prog { position: fixed; top: 0; left: 0; height: 3px; background: var(--deck-accent); width: 0; z-index: 20; }
+.dots { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 7px; z-index: 20; }
+.dots a { width: 8px; height: 8px; border-radius: 50%; background: var(--deck-border); display: block; }
+.dots a.on { background: var(--deck-accent); transform: scale(1.4); }
+.theme { position: fixed; top: 12px; right: 14px; z-index: 20; background: var(--deck-surface); color: var(--deck-text); border: 1px solid var(--deck-border); border-radius: 999px; padding: 4px 12px; font-size: .8rem; cursor: pointer; }
+.scale { position: relative; height: 150px; min-width: 640px; margin-top: var(--deck-sp-3); }
+.scale .ln { position: absolute; left: 0; right: 0; top: 75px; height: 4px; background: var(--deck-border); border-radius: 2px; }
+.scale .rg { position: absolute; top: 75px; height: 4px; background: var(--deck-danger); opacity: .7; }
+.scale .m { position: absolute; transform: translateX(-50%); text-align: center; font-size: .78rem; line-height: 1.25; }
+.scale .m { white-space: nowrap; } .scale .m.end { transform: none; left: auto; right: 0; text-align: right; } .scale .m.end::after { left: auto; right: 0; }
+.scale .m b { display: block; font-weight: 650; }
+.scale .m.up { bottom: 82px; } .scale .m.dn { top: 88px; }
+.scale .m::after { content: ""; position: absolute; left: 50%; width: 1px; background: var(--deck-text-muted); }
+.scale .m.up::after { top: 100%; height: 8px; } .scale .m.dn::after { bottom: 100%; height: 8px; }
+@media (max-width: 640px) { .two-views { grid-template-columns: minmax(0,1fr); } .two-views > * { min-width: 0; } .dots { display: none; } }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<button class="theme" id="theme" type="button">Tema</button>
+<nav class="dots" id="dots" aria-label="Seções"></nav>
+
+<!-- 1 Título -->
+<section class="slide-section" data-t="Título">
+  <div class="deck-container">
+    <div class="eyebrow">Apresentação para a área de negócio · Outubro de 2026</div>
+    <h1>Segmentação RFM</h1>
+    <p class="lead">Quem sustenta a receita, quem está deixando de comprar e onde agir primeiro.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:24px">
+      <span class="deck-badge">Compras de 2018 a 2024</span>
+      <span class="deck-badge">90.094 clientes segmentados</span>
+      <span class="deck-badge">8 segmentos + 1 de compra muito alta</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2 Objetivo -->
+<section class="slide-section" data-t="Objetivo">
+  <div class="deck-container">
+    <div class="eyebrow">Objetivo</div>
+    <h2>Agrupar os clientes pelo comportamento de compra para decidir onde agir primeiro</h2>
+    <p class="lead" style="margin-bottom:24px">Cada cliente recebe uma nota de 1 a 5 em três medidas. As notas viram segmentos, e cada segmento recebe uma ação.</p>
+    <div class="grid g3">
+      <div class="deck-card card"><div class="kpi-l">R · Recência</div><div class="kpi-v">Quando</div><div class="kpi-s">Dias desde a última compra até 31/12/2024.</div></div>
+      <div class="deck-card card"><div class="kpi-l">F · Frequência</div><div class="kpi-v">Quantas vezes</div><div class="kpi-s">Número de compras do cliente no período.</div></div>
+      <div class="deck-card card"><div class="kpi-l">M · Valor monetário</div><div class="kpi-v">Quanto</div><div class="kpi-s">Total gasto pelo cliente no período.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Base -->
+<section class="slide-section" data-t="Base">
+  <div class="deck-container">
+    <div class="eyebrow">Base e contexto de negócio</div>
+    <h2>Varejo multicanal com 100 mil clientes e sete anos de compras</h2>
+    <div class="grid g4" style="margin-bottom:24px">
+      <div class="deck-card card"><div class="kpi-l">Compras registradas</div><div class="kpi-v">1,82 mi</div><div class="kpi-s">1.817.367 linhas</div></div>
+      <div class="deck-card card"><div class="kpi-l">Clientes</div><div class="kpi-v">100.000</div><div class="kpi-s">identificados por id_cliente</div></div>
+      <div class="deck-card card"><div class="kpi-l">Período</div><div class="kpi-v">7 anos</div><div class="kpi-s">28/01/2018 a 30/12/2024</div></div>
+      <div class="deck-card card"><div class="kpi-l">Alcance</div><div class="kpi-v">5 · 19</div><div class="kpi-s">canais de compra · categorias de produto</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="deck-card card"><h3>Contexto</h3><p class="kpi-s" style="margin:0">Alimentos, bebidas, casa, cosméticos, eletrônicos e roupas, vendidos em loja física, app, site, WhatsApp e telefone. O RFM usa só três colunas: cliente, data e valor da compra.</p></div>
+      <div class="deck-card card"><h3>Preparação da base</h3>
+        <ul class="plain kpi-s">
+          <li>5.436 linhas duplicadas removidas (0,3%)</li>
+          <li>926 compras de valor zero removidas (922 clientes)</li>
+          <li>Sem valores ausentes nas três colunas</li>
+        </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Outliers estatísticos -->
+<section class="slide-section" data-t="Outliers">
+  <div class="deck-container">
+    <div class="eyebrow">Outliers · definição</div>
+    <h2>Pelo boxplot, 8% das compras e 44% dos clientes seriam outliers</h2>
+    <div class="grid g4" style="margin-bottom:8px">
+      <div class="deck-card card"><div class="kpi-l">Limite superior do boxplot</div><div class="kpi-v">R$ 364,64</div><div class="kpi-s">Q3 + 1,5 × IQR (Q1 48,59 · Q3 175,01 · IQR 126,42)</div></div>
+      <div class="deck-card card"><div class="kpi-l">Compras acima do limite</div><div class="kpi-v">150.043</div><div class="kpi-s">8,29% das compras</div></div>
+      <div class="deck-card card"><div class="kpi-l">Valor dessas compras</div><div class="kpi-v">37,4%</div><div class="kpi-s">do valor total vendido</div></div>
+      <div class="deck-card card"><div class="kpi-l">Clientes com ao menos uma</div><div class="kpi-v">44.039</div><div class="kpi-s">44% dos clientes</div></div>
+    </div>
+    <div class="tw"><div class="scale" id="scale"></div></div>
+    <p class="note">Escala logarítmica do valor de uma compra. As compras altas se concentram em categorias caras: eletrônicos respondem por 27,3% das compras acima do limite e por 4,9% da base. Um limite estatístico nessa escala descreve comportamento comum de certas categorias, não exceção. Por isso adotamos um corte de negócio, no próximo slide.</p>
+  </div>
+</section>
+
+<!-- 5 Segmento independente -->
+<section class="slide-section" data-t="Compra muito alta">
+  <div class="deck-container">
+    <div class="eyebrow">Outliers · decisão</div>
+    <h2>Quem fez ao menos uma compra acima de R$ 1.000 sai do RFM e vira um segmento à parte</h2>
+    <div class="grid g4" style="margin-bottom:8px">
+      <div class="deck-card card"><div class="kpi-l">Clientes</div><div class="kpi-v">9.905</div><div class="kpi-s">9,9% da base de 100.000</div></div>
+      <div class="deck-card card"><div class="kpi-l">Valor gerado</div><div class="kpi-v">≈ R$ 81,1 mi</div><div class="kpi-s">≈ 29% do valor total (≈ R$ 282,2 mi)</div></div>
+      <div class="deck-card card"><div class="kpi-l">Média por cliente no período</div><div class="kpi-v">≈ R$ 8,2 mil</div><div class="kpi-s">3,7 vezes os R$ 2,2 mil dos demais clientes</div></div>
+      <div class="deck-card card"><div class="kpi-l">Compras</div><div class="kpi-v">154.395</div><div class="kpi-s">15,6 por cliente · ticket ≈ R$ 525</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="deck-card card"><h3>Regra</h3><p class="kpi-s" style="margin:0">O cliente inteiro sai da base de segmentação, com todas as compras dele. Depois do corte, a maior compra restante é de R$ 999,99. Antes, chegava a R$ 36.080,55, de um cliente com apenas 3 compras.</p></div>
+      <div class="deck-card card"><h3>Por que separar</h3><p class="kpi-s" style="margin:0">Uma compra isolada muito alta distorce o valor total e empurra o cliente para um segmento que não reflete o comportamento dele. Um segmento próprio permite tratá-lo como conta-chave e verificar se são compras reais ou erros de registro.</p></div>
+    </div>
+    <p class="note">Valores marcados com ≈ são derivados: o notebook não totaliza esse grupo. Calculados pela diferença entre o valor total da base limpa (≈ R$ 282,2 mi) e o dos 90.095 clientes restantes (R$ 201,1 mi).</p>
+  </div>
+</section>
+
+<!-- 6 Quintis -->
+<section class="slide-section" data-t="Quintis">
+  <div class="deck-container">
+    <div class="eyebrow">Notas de R, F e M</div>
+    <h2>Cada medida é dividida em cinco faixas de tamanho igual, e a nota 5 é sempre a melhor</h2>
+    <div class="deck-card card tw">
+      <table class="t">
+        <thead><tr><th>Medida</th><th class="l">Regra da nota</th><th>Mínimo</th><th>25%</th><th>Mediana</th><th>75%</th><th>Máximo</th></tr></thead>
+        <tbody>
+          <tr><td>R · Recência (dias)</td><td class="l">Menos dias é melhor. Nota 5 = compra mais recente; nota 1 = 902 a 1.241 dias</td><td>1</td><td>52</td><td>139</td><td>560</td><td>1.241</td></tr>
+          <tr><td>F · Frequência (compras)</td><td class="l">Mais compras é melhor. Nota 5 = mais compras</td><td>2</td><td>6</td><td>15</td><td>27</td><td>72</td></tr>
+          <tr><td>M · Valor (R$)</td><td class="l">Mais gasto é melhor. Nota 5 = maior valor total</td><td>35,5</td><td>721,2</td><td>1.460,6</td><td>3.258,6</td><td>16.502,6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Cada nota reúne cerca de 18 mil clientes (90.094 ÷ 5). Empates em frequência são desfeitos pela ordem de aparição na base, para que as cinco faixas tenham o mesmo tamanho. Distribuição calculada sobre os clientes antes de retirar o de maior frequência.</p>
+  </div>
+</section>
+
+<!-- 7 Regras -->
+<section class="slide-section" data-t="Regras">
+  <div class="deck-container">
+    <div class="eyebrow">Segmentos e regras</div>
+    <h2>Oito segmentos definidos por regras simples de recência e frequência</h2>
+    <div class="deck-card card tw"><table class="t" id="rules"></table></div>
+    <p class="note">As regras são testadas na ordem da tabela, e o cliente fica no primeiro segmento cujas condições cumprir. O valor (M) não entra nas regras: serve para descrever cada segmento.</p>
+  </div>
+</section>
+
+<!-- 8 Resumo -->
+<section class="slide-section" data-t="Resumo">
+  <div class="deck-container wide">
+    <div class="eyebrow">Tabela resumo</div>
+    <h2>Campeões e Perdidos de valor concentram 61% do valor, e um já parou de comprar</h2>
+    <div class="deck-card card tw"><table class="t" id="summary"></table></div>
+    <p class="note">Ordenado pelo valor total. Ticket por compra = valor total do segmento ÷ número de compras dele.</p>
+  </div>
+</section>
+
+<!-- 9 Mapa -->
+<section class="slide-section" data-t="Mapa">
+  <div class="deck-container">
+    <div class="eyebrow">Mapa dos segmentos</div>
+    <h2>Os valiosos estão nos dois extremos: no canto ativo e no canto parado</h2>
+    <div class="deck-card card" id="bubble"></div>
+    <p class="note">Cada bolha é um segmento; o tamanho é o número de clientes. No alto à esquerda estão os Campeões (compram muito e há pouco tempo). No alto à direita, os Perdidos de valor: frequência parecida, mas ~1.000 dias parados.</p>
+  </div>
+</section>
+
+<!-- 10 Perfil numérico -->
+<section class="slide-section" data-t="Perfil numérico">
+  <div class="deck-container">
+    <div class="eyebrow">Caracterização · perfil numérico</div>
+    <h2>Campeões têm a maior renda e fidelidade; Perdidos de valor, a menor satisfação</h2>
+    <div class="deck-card card tw" id="num"></div>
+    <p class="note">Mediana por cliente em cada segmento, para que casos extremos pesem menos. A cor compara os segmentos dentro de cada coluna: quanto mais escuro, maior o valor.</p>
+  </div>
+</section>
+
+<!-- 11 Pagamento -->
+<section class="slide-section" data-t="Pagamento">
+  <div class="deck-container wide">
+    <div class="eyebrow">Perfil categórico · método de pagamento</div>
+    <h2>Leais pagam com Pix (49%); Perdidos de valor usam mais boleto e dinheiro</h2>
+    <div class="two-views" id="v-pag"></div>
+  </div>
+</section>
+
+<!-- 12 Classe -->
+<section class="slide-section" data-t="Classe">
+  <div class="deck-container wide">
+    <div class="eyebrow">Perfil categórico · perfil socioeconômico</div>
+    <h2>Campeões estão em C1 e B2; a classe D pesa mais em Perdidos de valor, Em risco e Leais</h2>
+    <div class="two-views" id="v-classe"></div>
+  </div>
+</section>
+
+<!-- 13 Canal -->
+<section class="slide-section" data-t="Canal">
+  <div class="deck-container wide">
+    <div class="eyebrow">Perfil categórico · canal de compra</div>
+    <h2>Campeões compram na loja física (52%); Leais, no app (45%)</h2>
+    <div class="two-views" id="v-canal"></div>
+  </div>
+</section>
+
+<!-- 14 Categoria coluna -->
+<section class="slide-section" data-t="Categoria · coluna">
+  <div class="deck-container wide">
+    <div class="eyebrow">Perfil categórico · categoria de produto · visão coluna</div>
+    <h2>Leais se destacam em cerveja, refrigerante, snack e bebidas energéticas</h2>
+    <div class="deck-card card tw" id="v-cat-col"></div>
+  </div>
+</section>
+
+<!-- 15 Categoria linha -->
+<section class="slide-section" data-t="Categoria · linha">
+  <div class="deck-container wide">
+    <div class="eyebrow">Perfil categórico · categoria de produto · visão linha</div>
+    <h2>Campeões concentram carnes, laticínio e limpeza; Perdidos de valor têm cesta quase uniforme</h2>
+    <div class="deck-card card tw" id="v-cat-row"></div>
+  </div>
+</section>
+
+<!-- 16 Insights -->
+<section class="slide-section" data-t="Insights">
+  <div class="deck-container">
+    <div class="eyebrow">Insights</div>
+    <h2>O que os dados mostram</h2>
+    <div class="grid g2">
+      <div class="deck-card card"><h3>Perdidos de valor são o maior alvo de recuperação</h3><p class="kpi-s" style="margin:0">16% dos clientes, 26% do valor, ~34 compras e R$ 3,7 mil gastos em média. Estão parados há ~1.000 dias e têm a menor satisfação (4,9) e o menor score de fidelidade (34).</p></div>
+      <div class="deck-card card"><h3>Mais de um terço do valor está parado ou em risco</h3><p class="kpi-s" style="margin:0">Perdidos de valor (26,4%) e Em risco (10,3%) somam 36,7% do valor histórico. Em risco tem satisfação de 6,4 e já recebe 16,3% de desconto: o problema parece ser a experiência, não o preço.</p></div>
+      <div class="deck-card card"><h3>O valor dos Campeões depende de compras grandes</h3><p class="kpi-s" style="margin:0">75% deles têm ao menos uma compra acima de R$ 364,64, contra 16% dos Leais e 48% dos Perdidos de valor. Parte do valor vem de poucas compras altas, não só de recorrência.</p></div>
+      <div class="deck-card card"><h3>Leais são outro público</h3><p class="kpi-s" style="margin:0">Mediana de 25 anos, renda de R$ 2,7 mil, ticket de R$ 73 e desconto de 19,4%. Compram no app, pagam com Pix e levam cerveja, refrigerante, snack e energéticos.</p></div>
+      <div class="deck-card card"><h3>Outros estão a um passo de subir</h3><p class="kpi-s" style="margin:0">Recentes (~49 dias), ~15 compras, score de fidelidade de 71 e satisfação de 7,6. É o grupo com melhor custo-benefício para crescer.</p></div>
+      <div class="deck-card card"><h3>Compra muito alta é um grupo relevante</h3><p class="kpi-s" style="margin:0">9,9% dos clientes geram ≈ 29% do valor, com média de ≈ R$ 8,2 mil por cliente. Ficam fora do RFM e pedem tratamento próprio.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 Recomendações -->
+<section class="slide-section" data-t="Recomendações">
+  <div class="deck-container wide">
+    <div class="eyebrow">Recomendações</div>
+    <h2>Uma ação por segmento, começando pelos que concentram valor em risco</h2>
+    <div class="deck-card card tw"><table class="t" id="recs"></table></div>
+  </div>
+</section>
+
+<!-- 18 Conclusões -->
+<section class="slide-section" data-t="Conclusões">
+  <div class="deck-container">
+    <div class="eyebrow">Conclusões</div>
+    <h2>Proteger quem sustenta a receita, recuperar quem parou e acelerar quem está subindo</h2>
+    <div class="grid g2">
+      <div class="deck-card card"><h3>Conclusões</h3>
+        <ul class="plain kpi-s">
+          <li>Dois segmentos (Campeões e Perdidos de valor) concentram 61% do valor; só um deles ainda compra.</li>
+          <li>A recuperação deve começar por Perdidos de valor e Em risco, com foco na causa da insatisfação e não em desconto.</li>
+          <li>Outros, Novos e Precisam de atenção são o caminho de crescimento da base.</li>
+          <li>Os 9.905 clientes de compra muito alta merecem tratamento de conta-chave.</li>
+        </ul></div>
+      <div class="deck-card card"><h3>Próximos passos e ressalvas</h3>
+        <ul class="plain kpi-s">
+          <li>Rodar um piloto de reativação em Perdidos de valor e medir o retorno.</li>
+          <li>Conferir se ~900 dias sem comprar é mesmo o ponto de perda: a faixa R = 1 vem da distribuição da base, não de uma regra de negócio.</li>
+          <li>Incluir a nota de Valor (M) nas regras: hoje há clientes de valor bem diferente dentro de Perdidos de valor.</li>
+          <li>As diferenças de perfil descrevem quem é cada segmento, não o que causa o comportamento.</li>
+        </ul></div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* Dados extraídos do notebook 01_eda_2.ipynb (RFM, base limpa, 90.094 clientes segmentados) */
+const SEGS = [
+  { k:'Campeões', c:'#1f8a5f', n:14534, rec:34.9, fr:29.7, vm:4771.6, vt:69350122.8, pc:16.1, pv:34.5, tk:161, regra:'R ≥ 4 e F ≥ 4', ordem:'1º',
+    leitura:'Compraram há cerca de 35 dias e têm ~30 compras. 52% das compras na loja física, maior renda (mediana de R$ 4,9 mil) e maior score de fidelidade (82).',
+    acao:'Proteger a relação com benefícios de fidelidade e loja física, sem aumentar o desconto (já compram com ~11,6%). Acompanhar quem depende de uma única compra grande.' },
+  { k:'Perdidos de valor', c:'#c0392b', n:14470, rec:1001.9, fr:34.4, vm:3670.3, vt:53109588.9, pc:16.1, pv:26.4, tk:107, regra:'R = 1 e F ≥ 3', ordem:'6º',
+    leitura:'Parados há ~1.000 dias, com ~34 compras e R$ 3,7 mil gastos em média. Menor satisfação (4,9) e menor score de fidelidade (34). Maior uso de boleto e dinheiro.',
+    acao:'Contato ativo e pessoal, começando pelos de maior valor histórico. Piloto pequeno para medir a taxa de retorno antes de escalar. Investigar a causa da insatisfação.' },
+  { k:'Em risco', c:'#e67e22', n:8903, rec:507.9, fr:25.5, vm:2320.6, vt:20660412.3, pc:9.9, pv:10.3, tk:91, regra:'R = 2 e F ≥ 3', ordem:'5º',
+    leitura:'~508 dias sem comprar e ~26 compras. Satisfação de 6,4 e desconto médio de 16,3%: já recebem desconto e mesmo assim se afastam.',
+    acao:'Agir antes que virem Perdidos de valor, com contato rápido e personalizado. Revisar a experiência (atendimento, entrega, produto) em vez de ampliar o desconto.' },
+  { k:'Outros', c:'#8e44ad', n:8017, rec:48.6, fr:15.2, vm:2014.3, vt:16148853.8, pc:8.9, pv:8.0, tk:132, regra:'Demais casos (R ≥ 4 e F = 3)', ordem:'resto',
+    leitura:'Recentes (~49 dias), com ~15 compras, score de fidelidade de 71 e satisfação de 7,6. Estão a um passo de virar Leais ou Campeões.',
+    acao:'Empurrar para Leais ou Campeões com benefícios do programa de fidelidade e venda cruzada. É o grupo com melhor custo-benefício para crescer.' },
+  { k:'Precisam de atenção', c:'#b8860b', n:14003, rec:141.3, fr:8.6, vm:958.6, vt:13423654.4, pc:15.5, pv:6.7, tk:112, regra:'R = 3 e F < 4', ordem:'4º',
+    leitura:'~141 dias desde a última compra e só ~9 compras. Idade mediana de 34 anos e renda de R$ 3,3 mil.',
+    acao:'Levar ao programa de fidelidade nas primeiras compras, com a meta de sair de 6 a 9 compras para o patamar de 25 ou mais.' },
+  { k:'Hibernando', c:'#5d6d7e', n:12665, rec:513.9, fr:5.6, vm:838.5, vt:10619405.0, pc:14.1, pv:5.3, tk:149, regra:'R ≤ 2 e F ≤ 2', ordem:'7º',
+    leitura:'Poucas compras (~6) e inativos há ~514 dias. Score de fidelidade de 41 e 5,3% do valor total.',
+    acao:'Somente campanha automática e barata, sem esforço de vendas.' },
+  { k:'Novos / promissores', c:'#2e86c1', n:13487, rec:54.1, fr:5.6, vm:716.9, vt:9669314.2, pc:15.0, pv:4.8, tk:128, regra:'R ≥ 4 e F ≤ 2', ordem:'3º',
+    leitura:'Compraram há ~54 dias, com ~6 compras. Tempo de cliente mediano de 13 meses, o mais curto da base.',
+    acao:'Levar ao programa de fidelidade já nas primeiras compras para acelerar a recorrência.' },
+  { k:'Leais', c:'#17a2b8', n:4015, rec:139.6, fr:27.8, vm:2014.0, vt:8086410.3, pc:4.5, pv:4.0, tk:73, regra:'R ≥ 3 e F ≥ 4', ordem:'2º',
+    leitura:'Jovens (mediana de 25 anos), renda de R$ 2,7 mil, ticket de R$ 73 e desconto médio de 19,4%. Compram no app (45%) e pagam com Pix (49%).',
+    acao:'Estimular cestas maiores (combos de snack e bebida) para subir o ticket, sem aumentar o desconto.' }
+];
+const TOTAL_CLIENTES = 90094;
+
+/* Clientes de compra muito alta (> R$ 1.000 em ao menos uma compra), fora do RFM */
+const VIP = { n:9905, pctCli:9.9, valor:81.1e6, pctVal:28.7, media:8190, mediaOutros:2231.8, compras:154395, ticket:525 };
+
+/* Perfil numérico: mediana por cliente, na ordem das colunas abaixo */
+const NUM_COLS = [
+  { l:'Idade (anos)', d:0 }, { l:'Renda mensal (R$)', d:0 }, { l:'Tempo de cliente (meses)', d:0 },
+  { l:'Score de fidelidade', d:1 }, { l:'Satisfação', d:1 }, { l:'Desconto médio (%)', d:1 }, { l:'Itens por compra', d:1 }
+];
+const NUM = {
+  'Campeões':[43,4862.1,42,81.8,7.8,11.6,8.6],
+  'Perdidos de valor':[47,3041.6,58,34.1,4.9,12.0,7.3],
+  'Em risco':[28,2819.8,41,50.7,6.4,16.3,6.8],
+  'Outros':[45,3972.5,26,70.7,7.6,11.6,7.7],
+  'Precisam de atenção':[34,3320.4,18,52.0,7.2,14.2,7.2],
+  'Hibernando':[39,3698.4,24,40.9,6.8,12.8,7.7],
+  'Novos / promissores':[42,3528.3,13,50.4,7.4,12.5,7.6],
+  'Leais':[25,2709.8,40,58.5,6.9,19.4,6.5]
+};
+
+/* Perfil categórico: % das compras de cada segmento (cada linha soma 100%) */
+const CATS = {
+  pag: { l:'Método de pagamento', cols:['Pix','Boleto','Crédito','Dinheiro','Débito'], data:{
+    'Campeões':[20.6,9.6,30.7,10.4,28.8],
+    'Perdidos de valor':[20.7,14.5,24.8,14.9,25.2],
+    'Em risco':[36.1,9.9,20.4,10.6,22.9],
+    'Outros':[23.5,10.1,24.0,13.9,28.5],
+    'Precisam de atenção':[37.3,7.3,20.6,10.2,24.6],
+    'Hibernando':[29.9,9.1,27.6,9.9,23.5],
+    'Novos / promissores':[26.3,9.2,22.2,14.3,28.0],
+    'Leais':[48.7,6.2,16.0,7.3,21.8] } },
+  classe: { l:'Classe socioeconômica', cols:['A','B1','B2','C1','C2','D'], data:{
+    'Campeões':[0.0,3.2,27.5,45.0,18.8,5.5],
+    'Perdidos de valor':[0.3,4.1,11.6,25.6,30.4,28.0],
+    'Em risco':[0.3,2.1,7.9,23.4,40.6,25.6],
+    'Outros':[0.1,2.7,19.5,36.2,29.9,11.6],
+    'Precisam de atenção':[1.0,3.7,9.2,27.4,39.7,19.0],
+    'Hibernando':[2.8,8.7,13.3,25.5,30.5,19.3],
+    'Novos / promissores':[0.6,4.1,13.5,31.1,35.5,15.3],
+    'Leais':[0.0,0.5,4.2,23.3,47.9,24.0] } },
+  canal: { l:'Canal de compra', cols:['WhatsApp','App','Loja física','Site','Telefone'], data:{
+    'Campeões':[11.5,21.5,52.0,13.0,2.0],
+    'Perdidos de valor':[13.6,17.4,46.5,19.5,3.0],
+    'Em risco':[18.9,31.7,28.7,18.2,2.5],
+    'Outros':[13.6,21.1,48.0,13.8,3.5],
+    'Precisam de atenção':[17.8,34.4,27.2,17.6,3.1],
+    'Hibernando':[14.4,28.7,33.6,20.8,2.5],
+    'Novos / promissores':[14.3,23.1,41.7,16.8,4.1],
+    'Leais':[22.5,45.1,14.5,15.8,2.1] } },
+  cat: { l:'Categoria de produto', cols:['Bebidas energéticas','Carnes','Casa','Cerveja','Congelados','Cosmético','Doces','Eletrônicos','Enlatados','Frutas','Higiene','Laticínio','Limpeza','Orgânicos','Pães','Refrigerante','Roupas','Snack','Verduras'], data:{
+    'Campeões':[4.6,8.3,4.5,4.6,5.9,3.3,4.2,3.2,6.0,6.2,6.0,8.8,8.3,3.3,3.9,4.5,3.5,4.6,6.3],
+    'Perdidos de valor':[5.1,5.0,4.9,5.1,5.0,4.9,7.3,4.9,4.9,5.1,5.0,5.1,5.0,4.9,5.1,5.1,5.0,7.4,5.1],
+    'Em risco':[8.1,4.1,4.0,8.0,4.0,4.1,7.9,4.0,4.1,4.3,4.1,4.4,4.1,4.1,4.3,8.2,4.8,9.1,4.3],
+    'Outros':[5.2,6.2,4.1,5.2,4.8,3.4,4.7,3.8,5.3,6.6,5.7,7.9,6.2,3.6,6.3,5.3,4.0,5.3,6.7],
+    'Precisam de atenção':[7.6,4.0,3.8,7.5,3.7,3.8,6.4,4.6,4.1,5.2,4.5,5.4,3.9,4.0,5.9,7.6,5.2,7.6,5.2],
+    'Hibernando':[5.7,4.8,4.6,5.8,4.6,5.1,6.3,5.7,4.6,5.0,4.8,4.9,4.7,5.1,4.9,5.8,6.0,6.7,4.9],
+    'Novos / promissores':[4.9,4.6,4.2,5.0,4.4,4.2,4.7,5.2,4.9,6.8,5.4,6.9,4.5,4.2,7.7,5.0,5.5,5.1,6.8],
+    'Leais':[10.7,3.2,3.1,10.7,3.2,3.1,8.2,3.2,3.4,3.7,3.4,3.9,3.3,3.1,3.9,10.7,4.4,10.9,3.7] } }
+};
+
+/* ---------- helpers ---------- */
+const fmt = (v, d = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const segNames = () => SEGS.map(s => s.k);
+const segDot = s => `<span class="dot" style="background:${s.c}"></span>`;
+
+/* Tabela de calor. mode: 'col' (compara segmentos na coluna) ou 'row' (compara itens dentro do segmento).
+   o: { hue:'blue'|'orange', rot:bool, dec:int|array, sel:Set, corner:string } */
+function heatTable(rows, cols, M, mode, o = {}) {
+  const hue = o.hue === 'orange' ? 'var(--hue-orange)' : 'var(--hue-blue)';
+  const th = o.hue === 'orange' ? 0.85 : 0.7;
+  let h = `<table class="hm${o.rot ? ' rot' : ''}"><thead><tr><th>${o.corner || ''}</th>` +
+    cols.map(c => `<th><span>${c}</span></th>`).join('') + '</tr></thead><tbody>';
+  rows.forEach((r, i) => {
+    const dim = o.sel && o.sel.size && !o.sel.has(r) ? ' class="dim"' : '';
+    const seg = SEGS.find(s => s.k === r);
+    h += `<tr${dim}><th>${seg ? segDot(seg) : ''}${r}</th>`;
+    cols.forEach((c, j) => {
+      const v = M[i][j];
+      const vals = mode === 'col' ? M.map(x => x[j]) : M[i];
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      const t = mx > mn ? (v - mn) / (mx - mn) : 0;
+      const d = Array.isArray(o.dec) ? o.dec[j] : (o.dec ?? 1);
+      h += `<td style="background:color-mix(in srgb, ${hue} ${Math.round(t * 85 + 5)}%, var(--deck-surface));color:${t > th ? '#fff' : 'var(--deck-text)'}">${fmt(v, d)}</td>`;
+    });
+    h += '</tr>';
+  });
+  return h + '</tbody></table>';
+}
+const legend = (hue, txt) => `<div class="legend"><i class="${hue === 'orange' ? 'o' : 'b'}"></i>${txt}</div>`;
+
+/* Mapa de bolhas: recência x frequência, tamanho = clientes */
+function bubbleMap(sel) {
+  const W = 760, H = 420, L = 56, R = 20, T = 20, B = 48;
+  const xmax = 1100, ymax = 40, rmax = 30, nmax = Math.max(...SEGS.map(s => s.n));
+  const X = v => L + v / xmax * (W - L - R), Y = v => H - B - v / ymax * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mapa de segmentos por recência e frequência" style="max-width:${W}px;display:block;margin:0 auto">`;
+  for (let y = 0; y <= ymax; y += 10) s += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--deck-border)"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end" font-size="11" fill="var(--deck-text-muted)">${y}</text>`;
+  for (let x = 0; x <= xmax; x += 200) s += `<text x="${X(x)}" y="${H - B + 18}" text-anchor="middle" font-size="11" fill="var(--deck-text-muted)">${fmt(x)}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--deck-text-muted)">Recência média (dias desde a última compra)</text>`;
+  s += `<text transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--deck-text-muted)">Frequência média (compras)</text>`;
+  SEGS.forEach(g => {
+    const on = !sel || !sel.size || sel.has(g.k), r = rmax * Math.sqrt(g.n / nmax), cx = X(g.rec), cy = Y(g.fr);
+    const anchor = cx > W - 140 ? 'end' : 'middle';
+    s += `<g opacity="${on ? 1 : .22}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${g.c}" fill-opacity=".72" stroke="${g.c}" stroke-width="1.5"><title>${g.k}: ${fmt(g.n)} clientes, recência ${fmt(g.rec, 1)} dias, frequência ${fmt(g.fr, 1)}</title></circle>` +
+         `<text x="${anchor === 'end' ? cx + r : cx}" y="${cy - r - 6}" text-anchor="${anchor}" font-size="12" font-weight="600" fill="var(--deck-text)">${g.k}</text></g>`;
+  });
+  return s + '</svg>';
+}
+
+
+/* ---- tabelas ---- */
+document.getElementById('rules').innerHTML =
+  '<thead><tr><th>Segmento</th><th class="l">Regra</th><th>Ordem de teste</th></tr></thead><tbody>' +
+  [...SEGS].sort((a, b) => { const o = {'1º':1,'2º':2,'3º':3,'4º':4,'5º':5,'6º':6,'7º':7,'resto':8}; return o[a.ordem] - o[b.ordem]; })
+    .map(s => `<tr><td>${segDot(s)}${s.k}</td><td class="l">${s.regra}</td><td>${s.ordem === 'resto' ? 'demais casos' : s.ordem}</td></tr>`).join('') + '</tbody>';
+
+const maxPV = Math.max(...SEGS.map(s => s.pv));
+document.getElementById('summary').innerHTML =
+  '<thead><tr><th>Segmento</th><th>Clientes</th><th>% clientes</th><th>Recência (dias)</th><th>Frequência</th><th>Valor médio (R$)</th><th>Ticket (R$)</th><th>Valor total (R$ mi)</th><th class="l">% do valor</th></tr></thead><tbody>' +
+  SEGS.map(s => `<tr><td>${segDot(s)}${s.k}</td><td>${fmt(s.n)}</td><td>${fmt(s.pc, 1)}</td><td>${fmt(s.rec, 1)}</td><td>${fmt(s.fr, 1)}</td><td>${fmt(s.vm, 0)}</td><td>${fmt(s.tk)}</td><td>${fmt(s.vt / 1e6, 1)}</td><td class="l"><span class="bar" style="width:${s.pv / maxPV * 90}px;background:${s.c}"></span>${fmt(s.pv, 1)}%</td></tr>`).join('') +
+  `<tr><td><b>Total segmentado</b></td><td><b>${fmt(TOTAL_CLIENTES)}</b></td><td>100</td><td></td><td></td><td>2.232</td><td></td><td><b>201,1</b></td><td class="l">100%</td></tr></tbody>`;
+
+document.getElementById('bubble').innerHTML = bubbleMap();
+
+const names = segNames();
+document.getElementById('num').innerHTML =
+  heatTable(names, NUM_COLS.map(c => c.l), names.map(n => NUM[n]), 'col', { hue: 'blue', dec: NUM_COLS.map(c => c.d), corner: 'Mediana por cliente' }) +
+  legend('blue', 'Cor por coluna: compara os segmentos entre si');
+
+function twoViews(id, key, rot) {
+  const C = CATS[key], M = names.map(n => C.data[n]);
+  document.getElementById(id).innerHTML =
+    `<div><div class="view-t">Visão coluna: qual segmento mais usa cada item</div><div class="tw">${heatTable(names, C.cols, M, 'col', { hue: 'blue', dec: 1, corner: '% das compras' })}</div>${legend('blue', 'Cor por coluna: compara os segmentos')}</div>` +
+    `<div><div class="view-t">Visão linha: qual é o item principal de cada segmento</div><div class="tw">${heatTable(names, C.cols, M, 'row', { hue: 'orange', dec: 1, corner: '% das compras' })}</div>${legend('orange', 'Cor por linha: compara os itens dentro do segmento')}</div>`;
+}
+twoViews('v-pag', 'pag'); twoViews('v-classe', 'classe'); twoViews('v-canal', 'canal');
+(function () {
+  const C = CATS.cat, M = names.map(n => C.data[n]);
+  document.getElementById('v-cat-col').innerHTML = `<div class="view-t">Visão coluna: qual segmento mais compra cada categoria</div>` + heatTable(names, C.cols, M, 'col', { hue: 'blue', rot: true, dec: 1, corner: '% das compras' }) + legend('blue', 'Cor por coluna: compara os segmentos dentro de cada categoria');
+  document.getElementById('v-cat-row').innerHTML = `<div class="view-t">Visão linha: categorias principais de cada segmento</div>` + heatTable(names, C.cols, M, 'row', { hue: 'orange', rot: true, dec: 1, corner: '% das compras' }) + legend('orange', 'Cor por linha: compara as categorias dentro de cada segmento');
+})();
+
+const prio = { 'Perdidos de valor': 'Alta', 'Em risco': 'Alta', 'Outros': 'Alta', 'Campeões': 'Manter', 'Leais': 'Média', 'Precisam de atenção': 'Média', 'Novos / promissores': 'Média', 'Hibernando': 'Baixa' };
+const order = ['Perdidos de valor', 'Em risco', 'Outros', 'Campeões', 'Leais', 'Precisam de atenção', 'Novos / promissores', 'Hibernando'];
+document.getElementById('recs').innerHTML =
+  '<thead><tr><th>Segmento</th><th class="l">Ação</th><th class="l">Prioridade</th></tr></thead><tbody>' +
+  order.map(k => { const s = SEGS.find(x => x.k === k); const cls = prio[k] === 'Alta' ? 'danger' : prio[k] === 'Baixa' ? '' : 'warning';
+    return `<tr><td>${segDot(s)}${s.k}<div class="kpi-s">${fmt(s.pv, 1)}% do valor</div></td><td class="l">${s.acao}</td><td class="l"><span class="deck-badge ${cls}">${prio[k]}</span></td></tr>`; }).join('') +
+  `<tr><td>Compra muito alta<div class="kpi-s">fora do RFM · ≈ 29% do valor</div></td><td class="l">Tratar como conta-chave e verificar se as compras altas são reais ou erros de registro.</td><td class="l"><span class="deck-badge danger">Alta</span></td></tr></tbody>`;
+
+/* ---- escala logarítmica do valor da compra ---- */
+(function () {
+  const lo = Math.log10(10), hi = Math.log10(36080.55), P = v => (Math.log10(v) - lo) / (hi - lo) * 100;
+  const pts = [[48.59, 'Q1', 'R$ 48,59', 'up'], [90.2, 'Mediana', 'R$ 90,20', 'dn'], [175.01, 'Q3', 'R$ 175,01', 'up'], [364.64, 'Limite superior', 'R$ 364,64', 'dn'], [1000, 'Corte de negócio', 'R$ 1.000', 'up'], [36080.55, 'Maior compra', 'R$ 36.080,55', 'dn']];
+  let h = '<div class="ln"></div>';
+  h += `<div class="rg" style="left:${P(364.64)}%;width:${P(36080.55) - P(364.64)}%"></div>`;
+  pts.forEach((p, i) => { const e = i === pts.length - 1; h += `<div class="m ${p[3]}${e ? ' end' : ''}" style="${e ? '' : 'left:' + P(p[0]) + '%'}"><b>${p[1]}</b>${p[2]}</div>`; });
+  document.getElementById('scale').innerHTML = h;
+})();
+
+/* ---- navegação ---- */
+const slides = Array.from(document.querySelectorAll('.slide-section'));
+const dots = document.getElementById('dots');
+slides.forEach((s, i) => { const a = document.createElement('a'); a.href = '#'; a.title = s.dataset.t || ''; a.onclick = e => { e.preventDefault(); s.scrollIntoView({ behavior: 'smooth' }); }; dots.appendChild(a); });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const i = slides.indexOf(e.target); [...dots.children].forEach((d, j) => d.classList.toggle('on', i === j)); } }), { threshold: 0.5 });
+slides.forEach(s => io.observe(s));
+window.addEventListener('scroll', () => { const h = document.documentElement; document.getElementById('prog').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%'; });
+document.addEventListener('keydown', e => {
+  const cur = slides.findIndex(s => { const r = s.getBoundingClientRect(); return r.top >= -10 && r.top < window.innerHeight / 2; });
+  let t = cur;
+  if (['ArrowDown', 'ArrowRight', ' ', 'PageDown'].includes(e.key)) t = Math.min(cur + 1, slides.length - 1);
+  if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) t = Math.max(cur - 1, 0);
+  if (t !== cur && slides[t]) { e.preventDefault(); slides[t].scrollIntoView({ behavior: 'smooth' }); }
+});
+(function () {
+  const root = document.documentElement; let saved = null;
+  try { saved = localStorage.getItem('deck-theme'); } catch (e) {}
+  if (saved) root.setAttribute('data-theme', saved);
+  document.getElementById('theme').addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') === 'dark' || (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    const next = dark ? 'light' : 'dark'; root.setAttribute('data-theme', next);
+    try { localStorage.setItem('deck-theme', next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

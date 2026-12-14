@@ -1,0 +1,562 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Painel de segmentação RFM</title>
+<style>
+:root {
+  --deck-bg: #f7f7f5;
+  --deck-surface: #ffffff;
+  --deck-surface-2: #f1f1ee;
+  --deck-border: #e2e1dc;
+  --deck-text: #1a1a18;
+  --deck-text-muted: #6b6a63;
+  --deck-accent: #3454d1;
+  --deck-accent-weak: #e8ecfb;
+  --deck-success: #1f8a5f;
+  --deck-warning: #b8860b;
+  --deck-danger: #c0392b;
+  --deck-radius: 12px;
+  --deck-shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.04);
+  --deck-sp-1: 4px; --deck-sp-2: 8px; --deck-sp-3: 16px;
+  --deck-sp-4: 24px; --deck-sp-5: 32px; --deck-sp-6: 48px;
+  --deck-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --hue-blue: #0b3d91;
+  --hue-orange: #b45309;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --deck-bg: #14161c; --deck-surface: #1b1e26; --deck-surface-2: #20232c;
+    --deck-border: #2b2f3a; --deck-text: #e9e9e7; --deck-text-muted: #a3a29b;
+    --deck-accent: #7c93ff; --deck-accent-weak: #232a4d;
+    --deck-success: #4fd396; --deck-warning: #e0b64a; --deck-danger: #f0776b;
+    --hue-blue: #4a7be0; --hue-orange: #e0832f;
+  }
+}
+:root[data-theme="dark"] {
+  --deck-bg: #14161c; --deck-surface: #1b1e26; --deck-surface-2: #20232c;
+  --deck-border: #2b2f3a; --deck-text: #e9e9e7; --deck-text-muted: #a3a29b;
+  --deck-accent: #7c93ff; --deck-accent-weak: #232a4d;
+  --deck-success: #4fd396; --deck-warning: #e0b64a; --deck-danger: #f0776b;
+  --hue-blue: #4a7be0; --hue-orange: #e0832f;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--deck-bg); color: var(--deck-text);
+  font-family: var(--deck-font); line-height: 1.5; overflow-x: hidden;
+}
+.deck-container { max-width: 1120px; margin: 0 auto; padding: 0 var(--deck-sp-4); width: 100%; }
+.deck-container.wide { max-width: 1280px; }
+.deck-card {
+  background: var(--deck-surface); border: 1px solid var(--deck-border);
+  border-radius: var(--deck-radius); box-shadow: var(--deck-shadow);
+}
+.deck-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600;
+  background: var(--deck-accent-weak); color: var(--deck-accent);
+}
+.deck-badge.success { background: color-mix(in srgb, var(--deck-success) 15%, transparent); color: var(--deck-success); }
+.deck-badge.warning { background: color-mix(in srgb, var(--deck-warning) 15%, transparent); color: var(--deck-warning); }
+.deck-badge.danger  { background: color-mix(in srgb, var(--deck-danger) 15%, transparent); color: var(--deck-danger); }
+
+.muted { color: var(--deck-text-muted); }
+.tw { overflow-x: auto; }
+
+/* heatmaps */
+.hm { border-collapse: separate; border-spacing: 2px; font-size: .82rem; width: 100%; }
+.hm th { font-weight: 500; color: var(--deck-text-muted); text-align: left; padding: 4px 8px; white-space: nowrap; }
+.hm thead th { text-align: center; }
+.hm td { text-align: center; padding: 7px 6px; border-radius: 5px; font-variant-numeric: tabular-nums; min-width: 46px; }
+.hm tr.dim { opacity: .28; }
+.hm.rot thead th { vertical-align: bottom; height: 118px; padding: 4px 1px; }
+.hm.rot thead th span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; }
+.hm.rot td { padding: 7px 1px; min-width: 32px; font-size: .74rem; }
+.legend { font-size: .78rem; color: var(--deck-text-muted); margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+.legend i { display: inline-block; width: 70px; height: 8px; border-radius: 4px; }
+.legend i.b { background: linear-gradient(90deg, color-mix(in srgb, var(--hue-blue) 5%, var(--deck-surface)), var(--hue-blue)); }
+.legend i.o { background: linear-gradient(90deg, color-mix(in srgb, var(--hue-orange) 5%, var(--deck-surface)), var(--hue-orange)); }
+
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+
+/* Layout: filtro de segmentos no topo, KPIs reativos, quatro abas de leitura */
+:root {
+  --s1: #3454d1; --s2: #1f9d8f; --s3: #d9962b; --s4: #8e5bb5; --s5: #7d8794; --s6: #c9566e;
+  --pos: #1f8a5f; --neg: #c0392b;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --s1: #7c93ff; --s2: #4cc3b4; --s3: #e8b04f; --s4: #b68ae0; --s5: #9aa3b0; --s6: #e8839a;
+  --pos: #4fd396; --neg: #f0776b; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --s1: #7c93ff; --s2: #4cc3b4; --s3: #e8b04f; --s4: #b68ae0; --s5: #9aa3b0; --s6: #e8839a;
+  --pos: #4fd396; --neg: #f0776b; color-scheme: dark; }
+
+.app { max-width: 1280px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 1.5rem; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.sub { color: var(--deck-text-muted); font-size: .9rem; margin-top: 2px; }
+button, select { font: inherit; color: var(--deck-text); }
+.btn { background: var(--deck-surface); border: 1px solid var(--deck-border); border-radius: 999px; padding: 5px 14px; font-size: .82rem; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--deck-accent); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 16px; }
+.chip { display: inline-flex; align-items: center; background: var(--deck-surface); border: 1px solid var(--deck-border); border-radius: 999px;
+  padding: 6px 13px; font-size: .86rem; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--deck-accent-weak); border-color: var(--deck-accent); color: var(--deck-accent); font-weight: 600; }
+.chip .dot { margin-right: 7px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.kpi { padding: 14px 16px; min-width: 0; }
+.kpi .l { font-size: .78rem; color: var(--deck-text-muted); }
+.kpi .v { font-size: 1.55rem; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.kpi .n { font-size: .78rem; color: var(--deck-text-muted); font-variant-numeric: tabular-nums; }
+
+.tabs { display: flex; gap: 4px; margin: 24px 0 16px; border-bottom: 1px solid var(--deck-border); overflow-x: auto; }
+.tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 14px; cursor: pointer; color: var(--deck-text-muted); white-space: nowrap; font-size: .92rem; }
+.tab[aria-selected="true"] { color: var(--deck-accent); border-bottom-color: var(--deck-accent); font-weight: 600; }
+
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.grid2 > * { min-width: 0; }
+.panel { padding: 16px 18px; min-width: 0; }
+.panel h2 { font-size: 1rem; margin: 0 0 12px; text-wrap: balance; }
+.panel h3 { font-size: .86rem; margin: 16px 0 8px; color: var(--deck-text-muted); font-weight: 600; }
+.stack-gap { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+select { background: var(--deck-surface); border: 1px solid var(--deck-border); border-radius: 8px; padding: 6px 10px; max-width: 100%; }
+.seg-toggle { display: inline-flex; border: 1px solid var(--deck-border); border-radius: 8px; overflow: hidden; }
+.seg-toggle button { background: var(--deck-surface); border: 0; padding: 6px 12px; cursor: pointer; font-size: .85rem; }
+.seg-toggle button[aria-pressed="true"] { background: var(--deck-accent-weak); color: var(--deck-accent); font-weight: 600; }
+
+/* barras de participação */
+.brow { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; transition: opacity .15s; }
+.brow.off { opacity: .28; }
+.brow .nm { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bars { display: flex; flex-direction: column; gap: 3px; }
+.bar { display: flex; align-items: center; gap: 8px; font-size: .75rem; color: var(--deck-text-muted); font-variant-numeric: tabular-nums; }
+.bar i { display: block; height: 8px; border-radius: 4px; min-width: 2px; }
+.bar i.a { background: var(--deck-text-muted); opacity: .45; }
+.key { display: flex; gap: 16px; font-size: .78rem; color: var(--deck-text-muted); margin-bottom: 6px; flex-wrap: wrap; }
+.key span::before { content: ""; display: inline-block; width: 18px; height: 8px; border-radius: 4px; margin-right: 6px; background: var(--deck-text-muted); opacity: .45; }
+.key span.v::before { background: var(--deck-accent); opacity: 1; }
+
+/* tabela ordenável */
+table.st { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.st th, .st td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--deck-border); white-space: nowrap; }
+.st th:first-child, .st td:first-child { text-align: left; }
+.st th { font-weight: 500; color: var(--deck-text-muted); cursor: pointer; user-select: none; }
+.st th[aria-sort] { color: var(--deck-accent); }
+.st tr.off { opacity: .28; }
+
+.vip { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.vip div b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+.vip div span { font-size: .78rem; color: var(--deck-text-muted); }
+
+/* barras horizontais do perfil numérico */
+.hbar { display: grid; grid-template-columns: 150px minmax(0, 1fr) 64px; gap: 10px; align-items: center; padding: 5px 0; font-size: .85rem; transition: opacity .15s; }
+.hbar.off { opacity: .28; }
+.hbar .tr { height: 12px; background: var(--deck-surface-2); border-radius: 6px; overflow: hidden; }
+.hbar .tr i { display: block; height: 100%; border-radius: 6px; }
+.hbar .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbar .val { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* detalhe do segmento */
+.rule { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; background: var(--deck-surface-2); padding: 2px 8px; border-radius: 6px; }
+.read { margin: 10px 0 0; max-width: 68ch; }
+.act { margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--deck-accent-weak); font-size: .9rem; max-width: 68ch; }
+.act b { display: block; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--deck-accent); margin-bottom: 2px; }
+.sbar { display: flex; height: 28px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.sbar span { display: flex; align-items: center; justify-content: center; font-size: .72rem; color: #fff; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
+.skey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .75rem; color: var(--deck-text-muted); margin-top: 5px; }
+.skey i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+.dl { display: grid; grid-template-columns: 150px minmax(0, 1fr) 60px; gap: 10px; align-items: center; font-size: .85rem; padding: 4px 0; }
+.dl .tr { position: relative; height: 10px; background: var(--deck-surface-2); border-radius: 5px; }
+.dl .tr i { position: absolute; top: 0; height: 100%; border-radius: 5px; }
+.dl .tr::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--deck-text-muted); }
+.dl .d { text-align: right; font-variant-numeric: tabular-nums; }
+.seg-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-top: 14px; }
+.seg-kpis div b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+.seg-kpis div span { font-size: .76rem; color: var(--deck-text-muted); }
+.note { font-size: .78rem; color: var(--deck-text-muted); margin-top: 10px; max-width: 70ch; }
+[hidden] { display: none !important; }
+
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .brow, .hbar, .dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .hbar .val, .dl .d { text-align: left; }
+  .kpi .v { font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="app">
+  <div class="top">
+    <div>
+      <h1>Segmentação RFM</h1>
+      <div class="sub">Base multicanal, 2018 a 2024 · 90.094 clientes segmentados · compra acima de R$ 1.000 fica fora, em grupo próprio</div>
+    </div>
+    <button class="btn" id="theme" type="button">Tema</button>
+  </div>
+
+  <div class="chips" id="chips" role="group" aria-label="Filtro de segmentos"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-t="geral" aria-selected="true">Visão geral</button>
+    <button class="tab" role="tab" data-t="num" aria-selected="false">Perfil numérico</button>
+    <button class="tab" role="tab" data-t="cat" aria-selected="false">Perfil categórico</button>
+    <button class="tab" role="tab" data-t="seg" aria-selected="false">Segmento</button>
+  </div>
+
+  <section id="p-geral">
+    <div class="grid2">
+      <div class="stack-gap">
+        <div class="deck-card panel">
+          <h2>Participação de cada segmento</h2>
+          <div class="key"><span>% dos clientes</span><span class="v">% do valor</span></div>
+          <div id="shares"></div>
+        </div>
+        <div class="deck-card panel">
+          <h2>Compra muito alta, fora do RFM</h2>
+          <div class="vip" id="vip"></div>
+          <div class="note">Valor total e média do grupo derivados por diferença em relação à base limpa (aproximados).</div>
+        </div>
+      </div>
+      <div class="stack-gap">
+        <div class="deck-card panel"><h2>Mapa: recência por frequência</h2><div id="map"></div><div class="note">Tamanho da bolha proporcional ao número de clientes.</div></div>
+      </div>
+    </div>
+    <div class="deck-card panel" style="margin-top:16px">
+      <h2>Tabela resumo</h2>
+      <div class="tw"><table class="st" id="tbl"></table></div>
+      <div class="note">Clique no cabeçalho para ordenar. Ticket = valor total do segmento dividido pelo número de compras.</div>
+    </div>
+  </section>
+
+  <section id="p-num" hidden>
+    <div class="grid2">
+      <div class="deck-card panel">
+        <h2>Mediana por cliente</h2>
+        <div class="ctrl"><label for="metric" class="muted">Variável</label><select id="metric"></select></div>
+        <div id="hbars"></div>
+      </div>
+      <div class="deck-card panel">
+        <h2>Todas as variáveis, lado a lado</h2>
+        <div class="tw" id="numheat"></div>
+        <div id="numleg"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-cat" hidden>
+    <div class="deck-card panel">
+      <div class="ctrl">
+        <label for="catvar" class="muted">Variável</label><select id="catvar"></select>
+        <div class="seg-toggle" role="group" aria-label="Tipo de visão">
+          <button type="button" data-m="col" aria-pressed="true">Visão coluna</button>
+          <button type="button" data-m="row" aria-pressed="false">Visão linha</button>
+        </div>
+      </div>
+      <h2 id="cattitle"></h2>
+      <div class="tw" id="catheat"></div>
+      <div id="catleg"></div>
+    </div>
+  </section>
+
+  <section id="p-seg" hidden>
+    <div class="grid2">
+      <div class="deck-card panel">
+        <div class="ctrl"><label for="segsel" class="muted">Segmento</label><select id="segsel"></select></div>
+        <div id="seghead"></div>
+      </div>
+      <div class="stack-gap">
+        <div class="deck-card panel"><h2>O que compram a mais ou a menos</h2><div class="muted" style="font-size:.82rem;margin-bottom:8px">Categoria de produto, diferença em pontos percentuais frente à média dos oito segmentos.</div><div id="over"></div></div>
+        <div class="deck-card panel"><h2>Como compram</h2><div id="stacks"></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Dados extraídos do notebook 01_eda_2.ipynb (RFM, base limpa, 90.094 clientes segmentados) */
+const SEGS = [
+  { k:'Campeões', c:'#1f8a5f', n:14534, rec:34.9, fr:29.7, vm:4771.6, vt:69350122.8, pc:16.1, pv:34.5, tk:161, regra:'R ≥ 4 e F ≥ 4', ordem:'1º',
+    leitura:'Compraram há cerca de 35 dias e têm ~30 compras. 52% das compras na loja física, maior renda (mediana de R$ 4,9 mil) e maior score de fidelidade (82).',
+    acao:'Proteger a relação com benefícios de fidelidade e loja física, sem aumentar o desconto (já compram com ~11,6%). Acompanhar quem depende de uma única compra grande.' },
+  { k:'Perdidos de valor', c:'#c0392b', n:14470, rec:1001.9, fr:34.4, vm:3670.3, vt:53109588.9, pc:16.1, pv:26.4, tk:107, regra:'R = 1 e F ≥ 3', ordem:'6º',
+    leitura:'Parados há ~1.000 dias, com ~34 compras e R$ 3,7 mil gastos em média. Menor satisfação (4,9) e menor score de fidelidade (34). Maior uso de boleto e dinheiro.',
+    acao:'Contato ativo e pessoal, começando pelos de maior valor histórico. Piloto pequeno para medir a taxa de retorno antes de escalar. Investigar a causa da insatisfação.' },
+  { k:'Em risco', c:'#e67e22', n:8903, rec:507.9, fr:25.5, vm:2320.6, vt:20660412.3, pc:9.9, pv:10.3, tk:91, regra:'R = 2 e F ≥ 3', ordem:'5º',
+    leitura:'~508 dias sem comprar e ~26 compras. Satisfação de 6,4 e desconto médio de 16,3%: já recebem desconto e mesmo assim se afastam.',
+    acao:'Agir antes que virem Perdidos de valor, com contato rápido e personalizado. Revisar a experiência (atendimento, entrega, produto) em vez de ampliar o desconto.' },
+  { k:'Outros', c:'#8e44ad', n:8017, rec:48.6, fr:15.2, vm:2014.3, vt:16148853.8, pc:8.9, pv:8.0, tk:132, regra:'Demais casos (R ≥ 4 e F = 3)', ordem:'resto',
+    leitura:'Recentes (~49 dias), com ~15 compras, score de fidelidade de 71 e satisfação de 7,6. Estão a um passo de virar Leais ou Campeões.',
+    acao:'Empurrar para Leais ou Campeões com benefícios do programa de fidelidade e venda cruzada. É o grupo com melhor custo-benefício para crescer.' },
+  { k:'Precisam de atenção', c:'#b8860b', n:14003, rec:141.3, fr:8.6, vm:958.6, vt:13423654.4, pc:15.5, pv:6.7, tk:112, regra:'R = 3 e F < 4', ordem:'4º',
+    leitura:'~141 dias desde a última compra e só ~9 compras. Idade mediana de 34 anos e renda de R$ 3,3 mil.',
+    acao:'Levar ao programa de fidelidade nas primeiras compras, com a meta de sair de 6 a 9 compras para o patamar de 25 ou mais.' },
+  { k:'Hibernando', c:'#5d6d7e', n:12665, rec:513.9, fr:5.6, vm:838.5, vt:10619405.0, pc:14.1, pv:5.3, tk:149, regra:'R ≤ 2 e F ≤ 2', ordem:'7º',
+    leitura:'Poucas compras (~6) e inativos há ~514 dias. Score de fidelidade de 41 e 5,3% do valor total.',
+    acao:'Somente campanha automática e barata, sem esforço de vendas.' },
+  { k:'Novos / promissores', c:'#2e86c1', n:13487, rec:54.1, fr:5.6, vm:716.9, vt:9669314.2, pc:15.0, pv:4.8, tk:128, regra:'R ≥ 4 e F ≤ 2', ordem:'3º',
+    leitura:'Compraram há ~54 dias, com ~6 compras. Tempo de cliente mediano de 13 meses, o mais curto da base.',
+    acao:'Levar ao programa de fidelidade já nas primeiras compras para acelerar a recorrência.' },
+  { k:'Leais', c:'#17a2b8', n:4015, rec:139.6, fr:27.8, vm:2014.0, vt:8086410.3, pc:4.5, pv:4.0, tk:73, regra:'R ≥ 3 e F ≥ 4', ordem:'2º',
+    leitura:'Jovens (mediana de 25 anos), renda de R$ 2,7 mil, ticket de R$ 73 e desconto médio de 19,4%. Compram no app (45%) e pagam com Pix (49%).',
+    acao:'Estimular cestas maiores (combos de snack e bebida) para subir o ticket, sem aumentar o desconto.' }
+];
+const TOTAL_CLIENTES = 90094;
+
+/* Clientes de compra muito alta (> R$ 1.000 em ao menos uma compra), fora do RFM */
+const VIP = { n:9905, pctCli:9.9, valor:81.1e6, pctVal:28.7, media:8190, mediaOutros:2231.8, compras:154395, ticket:525 };
+
+/* Perfil numérico: mediana por cliente, na ordem das colunas abaixo */
+const NUM_COLS = [
+  { l:'Idade (anos)', d:0 }, { l:'Renda mensal (R$)', d:0 }, { l:'Tempo de cliente (meses)', d:0 },
+  { l:'Score de fidelidade', d:1 }, { l:'Satisfação', d:1 }, { l:'Desconto médio (%)', d:1 }, { l:'Itens por compra', d:1 }
+];
+const NUM = {
+  'Campeões':[43,4862.1,42,81.8,7.8,11.6,8.6],
+  'Perdidos de valor':[47,3041.6,58,34.1,4.9,12.0,7.3],
+  'Em risco':[28,2819.8,41,50.7,6.4,16.3,6.8],
+  'Outros':[45,3972.5,26,70.7,7.6,11.6,7.7],
+  'Precisam de atenção':[34,3320.4,18,52.0,7.2,14.2,7.2],
+  'Hibernando':[39,3698.4,24,40.9,6.8,12.8,7.7],
+  'Novos / promissores':[42,3528.3,13,50.4,7.4,12.5,7.6],
+  'Leais':[25,2709.8,40,58.5,6.9,19.4,6.5]
+};
+
+/* Perfil categórico: % das compras de cada segmento (cada linha soma 100%) */
+const CATS = {
+  pag: { l:'Método de pagamento', cols:['Pix','Boleto','Crédito','Dinheiro','Débito'], data:{
+    'Campeões':[20.6,9.6,30.7,10.4,28.8],
+    'Perdidos de valor':[20.7,14.5,24.8,14.9,25.2],
+    'Em risco':[36.1,9.9,20.4,10.6,22.9],
+    'Outros':[23.5,10.1,24.0,13.9,28.5],
+    'Precisam de atenção':[37.3,7.3,20.6,10.2,24.6],
+    'Hibernando':[29.9,9.1,27.6,9.9,23.5],
+    'Novos / promissores':[26.3,9.2,22.2,14.3,28.0],
+    'Leais':[48.7,6.2,16.0,7.3,21.8] } },
+  classe: { l:'Classe socioeconômica', cols:['A','B1','B2','C1','C2','D'], data:{
+    'Campeões':[0.0,3.2,27.5,45.0,18.8,5.5],
+    'Perdidos de valor':[0.3,4.1,11.6,25.6,30.4,28.0],
+    'Em risco':[0.3,2.1,7.9,23.4,40.6,25.6],
+    'Outros':[0.1,2.7,19.5,36.2,29.9,11.6],
+    'Precisam de atenção':[1.0,3.7,9.2,27.4,39.7,19.0],
+    'Hibernando':[2.8,8.7,13.3,25.5,30.5,19.3],
+    'Novos / promissores':[0.6,4.1,13.5,31.1,35.5,15.3],
+    'Leais':[0.0,0.5,4.2,23.3,47.9,24.0] } },
+  canal: { l:'Canal de compra', cols:['WhatsApp','App','Loja física','Site','Telefone'], data:{
+    'Campeões':[11.5,21.5,52.0,13.0,2.0],
+    'Perdidos de valor':[13.6,17.4,46.5,19.5,3.0],
+    'Em risco':[18.9,31.7,28.7,18.2,2.5],
+    'Outros':[13.6,21.1,48.0,13.8,3.5],
+    'Precisam de atenção':[17.8,34.4,27.2,17.6,3.1],
+    'Hibernando':[14.4,28.7,33.6,20.8,2.5],
+    'Novos / promissores':[14.3,23.1,41.7,16.8,4.1],
+    'Leais':[22.5,45.1,14.5,15.8,2.1] } },
+  cat: { l:'Categoria de produto', cols:['Bebidas energéticas','Carnes','Casa','Cerveja','Congelados','Cosmético','Doces','Eletrônicos','Enlatados','Frutas','Higiene','Laticínio','Limpeza','Orgânicos','Pães','Refrigerante','Roupas','Snack','Verduras'], data:{
+    'Campeões':[4.6,8.3,4.5,4.6,5.9,3.3,4.2,3.2,6.0,6.2,6.0,8.8,8.3,3.3,3.9,4.5,3.5,4.6,6.3],
+    'Perdidos de valor':[5.1,5.0,4.9,5.1,5.0,4.9,7.3,4.9,4.9,5.1,5.0,5.1,5.0,4.9,5.1,5.1,5.0,7.4,5.1],
+    'Em risco':[8.1,4.1,4.0,8.0,4.0,4.1,7.9,4.0,4.1,4.3,4.1,4.4,4.1,4.1,4.3,8.2,4.8,9.1,4.3],
+    'Outros':[5.2,6.2,4.1,5.2,4.8,3.4,4.7,3.8,5.3,6.6,5.7,7.9,6.2,3.6,6.3,5.3,4.0,5.3,6.7],
+    'Precisam de atenção':[7.6,4.0,3.8,7.5,3.7,3.8,6.4,4.6,4.1,5.2,4.5,5.4,3.9,4.0,5.9,7.6,5.2,7.6,5.2],
+    'Hibernando':[5.7,4.8,4.6,5.8,4.6,5.1,6.3,5.7,4.6,5.0,4.8,4.9,4.7,5.1,4.9,5.8,6.0,6.7,4.9],
+    'Novos / promissores':[4.9,4.6,4.2,5.0,4.4,4.2,4.7,5.2,4.9,6.8,5.4,6.9,4.5,4.2,7.7,5.0,5.5,5.1,6.8],
+    'Leais':[10.7,3.2,3.1,10.7,3.2,3.1,8.2,3.2,3.4,3.7,3.4,3.9,3.3,3.1,3.9,10.7,4.4,10.9,3.7] } }
+};
+
+/* ---------- helpers ---------- */
+const fmt = (v, d = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const segNames = () => SEGS.map(s => s.k);
+const segDot = s => `<span class="dot" style="background:${s.c}"></span>`;
+
+/* Tabela de calor. mode: 'col' (compara segmentos na coluna) ou 'row' (compara itens dentro do segmento).
+   o: { hue:'blue'|'orange', rot:bool, dec:int|array, sel:Set, corner:string } */
+function heatTable(rows, cols, M, mode, o = {}) {
+  const hue = o.hue === 'orange' ? 'var(--hue-orange)' : 'var(--hue-blue)';
+  const th = o.hue === 'orange' ? 0.85 : 0.7;
+  let h = `<table class="hm${o.rot ? ' rot' : ''}"><thead><tr><th>${o.corner || ''}</th>` +
+    cols.map(c => `<th><span>${c}</span></th>`).join('') + '</tr></thead><tbody>';
+  rows.forEach((r, i) => {
+    const dim = o.sel && o.sel.size && !o.sel.has(r) ? ' class="dim"' : '';
+    const seg = SEGS.find(s => s.k === r);
+    h += `<tr${dim}><th>${seg ? segDot(seg) : ''}${r}</th>`;
+    cols.forEach((c, j) => {
+      const v = M[i][j];
+      const vals = mode === 'col' ? M.map(x => x[j]) : M[i];
+      const mn = Math.min(...vals), mx = Math.max(...vals);
+      const t = mx > mn ? (v - mn) / (mx - mn) : 0;
+      const d = Array.isArray(o.dec) ? o.dec[j] : (o.dec ?? 1);
+      h += `<td style="background:color-mix(in srgb, ${hue} ${Math.round(t * 85 + 5)}%, var(--deck-surface));color:${t > th ? '#fff' : 'var(--deck-text)'}">${fmt(v, d)}</td>`;
+    });
+    h += '</tr>';
+  });
+  return h + '</tbody></table>';
+}
+const legend = (hue, txt) => `<div class="legend"><i class="${hue === 'orange' ? 'o' : 'b'}"></i>${txt}</div>`;
+
+/* Mapa de bolhas: recência x frequência, tamanho = clientes */
+function bubbleMap(sel) {
+  const W = 760, H = 420, L = 56, R = 20, T = 20, B = 48;
+  const xmax = 1100, ymax = 40, rmax = 30, nmax = Math.max(...SEGS.map(s => s.n));
+  const X = v => L + v / xmax * (W - L - R), Y = v => H - B - v / ymax * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Mapa de segmentos por recência e frequência" style="max-width:${W}px;display:block;margin:0 auto">`;
+  for (let y = 0; y <= ymax; y += 10) s += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--deck-border)"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end" font-size="11" fill="var(--deck-text-muted)">${y}</text>`;
+  for (let x = 0; x <= xmax; x += 200) s += `<text x="${X(x)}" y="${H - B + 18}" text-anchor="middle" font-size="11" fill="var(--deck-text-muted)">${fmt(x)}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--deck-text-muted)">Recência média (dias desde a última compra)</text>`;
+  s += `<text transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" font-size="12" fill="var(--deck-text-muted)">Frequência média (compras)</text>`;
+  SEGS.forEach(g => {
+    const on = !sel || !sel.size || sel.has(g.k), r = rmax * Math.sqrt(g.n / nmax), cx = X(g.rec), cy = Y(g.fr);
+    const anchor = cx > W - 140 ? 'end' : 'middle';
+    s += `<g opacity="${on ? 1 : .22}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${g.c}" fill-opacity=".72" stroke="${g.c}" stroke-width="1.5"><title>${g.k}: ${fmt(g.n)} clientes, recência ${fmt(g.rec, 1)} dias, frequência ${fmt(g.fr, 1)}</title></circle>` +
+         `<text x="${anchor === 'end' ? cx + r : cx}" y="${cy - r - 6}" text-anchor="${anchor}" font-size="12" font-weight="600" fill="var(--deck-text)">${g.k}</text></g>`;
+  });
+  return s + '</svg>';
+}
+
+
+(function () {
+  const $ = id => document.getElementById(id);
+  const sel = new Set();
+  let tab = 'geral', metric = 0, catvar = 'pag', catmode = 'col', focus = SEGS[0].k, sk = 'vt', sdir = -1;
+  const act = () => SEGS.filter(s => !sel.size || sel.has(s.k));
+  const mi = v => 'R$ ' + fmt(v / 1e6, 1) + ' mi';
+
+  /* tema */
+  $('theme').onclick = () => {
+    const r = document.documentElement, cur = r.getAttribute('data-theme');
+    const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.setAttribute('data-theme', dark ? 'light' : 'dark');
+  };
+
+  /* chips */
+  function chips() {
+    let h = `<button class="chip" type="button" data-k="" aria-pressed="${!sel.size}">Todos</button>`;
+    SEGS.forEach(s => { h += `<button class="chip" type="button" data-k="${s.k}" aria-pressed="${sel.has(s.k)}">${segDot(s)}${s.k}</button>`; });
+    $('chips').innerHTML = h;
+  }
+  $('chips').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const k = b.dataset.k;
+    if (!k) sel.clear(); else if (sel.has(k)) sel.delete(k); else sel.add(k);
+    if (sel.size === 1 && tab === 'seg') { focus = [...sel][0]; $('segsel').value = focus; }
+    renderAll();
+  });
+
+  /* KPIs */
+  function kpis() {
+    const A = act(), n = A.reduce((a, s) => a + s.n, 0), vt = A.reduce((a, s) => a + s.vt, 0);
+    const wr = A.reduce((a, s) => a + s.rec * s.n, 0) / n, wf = A.reduce((a, s) => a + s.fr * s.n, 0) / n;
+    const pv = A.reduce((a, s) => a + s.pv, 0);
+    const K = [
+      ['Clientes', fmt(n), fmt(n / TOTAL_CLIENTES * 100, 1) + '% da base'],
+      ['Valor no período', mi(vt), fmt(pv, 1) + '% do valor'],
+      ['Valor médio por cliente', 'R$ ' + fmt(vt / n), 'média da base R$ 2.232'],
+      ['Recência média', fmt(wr) + ' dias', 'desde a última compra'],
+      ['Frequência média', fmt(wf, 1), 'compras por cliente']
+    ];
+    $('kpis').innerHTML = K.map(k => `<div class="deck-card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="n">${k[2]}</div></div>`).join('');
+  }
+
+  /* visão geral */
+  function geral() {
+    const mx = Math.max(...SEGS.map(s => Math.max(s.pc, s.pv)));
+    $('shares').innerHTML = SEGS.map(s => `<div class="brow${!sel.size || sel.has(s.k) ? '' : ' off'}"><div class="nm">${segDot(s)}${s.k}</div><div class="bars">
+      <div class="bar"><i class="a" style="width:${s.pc / mx * 78}%"></i>${fmt(s.pc, 1)}%</div>
+      <div class="bar"><i style="width:${s.pv / mx * 78}%;background:${s.c}"></i>${fmt(s.pv, 1)}%</div></div></div>`).join('');
+    $('map').innerHTML = bubbleMap(sel);
+    const cols = [['k', 'Segmento'], ['n', 'Clientes'], ['pc', '% clientes'], ['rec', 'Recência'], ['fr', 'Freq.'], ['vm', 'Valor médio'], ['tk', 'Ticket'], ['vt', 'Valor total'], ['pv', '% valor']];
+    const rows = [...SEGS].sort((a, b) => (typeof a[sk] === 'string' ? a[sk].localeCompare(b[sk]) : a[sk] - b[sk]) * sdir);
+    $('tbl').innerHTML = '<thead><tr>' + cols.map(c => `<th data-k="${c[0]}"${c[0] === sk ? ` aria-sort="${sdir > 0 ? 'ascending' : 'descending'}"` : ''}>${c[1]}${c[0] === sk ? (sdir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map(s => `<tr class="${!sel.size || sel.has(s.k) ? '' : 'off'}"><td>${segDot(s)}${s.k}</td><td>${fmt(s.n)}</td><td>${fmt(s.pc, 1)}</td><td>${fmt(s.rec, 1)}</td><td>${fmt(s.fr, 1)}</td><td>${fmt(s.vm)}</td><td>${fmt(s.tk)}</td><td>${fmt(s.vt / 1e6, 1)} mi</td><td>${fmt(s.pv, 1)}</td></tr>`).join('') + '</tbody>';
+    $('vip').innerHTML = [
+      [fmt(VIP.n), 'clientes (' + fmt(VIP.pctCli, 1) + '% da base)'],
+      ['≈ ' + mi(VIP.valor), 'valor gerado (≈ ' + fmt(VIP.pctVal, 1) + '% do total)'],
+      ['≈ R$ ' + fmt(VIP.media), 'por cliente (outros: R$ ' + fmt(VIP.mediaOutros) + ')'],
+      [fmt(VIP.compras), 'compras, ticket ≈ R$ ' + fmt(VIP.ticket)]
+    ].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  }
+  $('tbl').addEventListener('click', e => {
+    const th = e.target.closest('th'); if (!th) return;
+    const k = th.dataset.k; if (k === sk) sdir = -sdir; else { sk = k; sdir = k === 'k' ? 1 : -1; }
+    geral();
+  });
+
+  /* perfil numérico */
+  function num() {
+    const c = NUM_COLS[metric], rows = SEGS.map(s => ({ s, v: NUM[s.k][metric] })).sort((a, b) => b.v - a.v);
+    const mx = Math.max(...rows.map(r => r.v));
+    $('hbars').innerHTML = rows.map(r => `<div class="hbar${!sel.size || sel.has(r.s.k) ? '' : ' off'}"><div class="nm">${segDot(r.s)}${r.s.k}</div><div class="tr"><i style="width:${r.v / mx * 100}%;background:${r.s.c}"></i></div><div class="val">${fmt(r.v, c.d)}</div></div>`).join('');
+    const M = SEGS.map(s => NUM[s.k]);
+    $('numheat').innerHTML = heatTable(segNames(), NUM_COLS.map(c => c.l), M, 'col', { hue: 'blue', rot: true, dec: NUM_COLS.map(c => c.d), sel, corner: 'Mediana' });
+    $('numleg').innerHTML = legend('blue', 'Cor por coluna: compara os segmentos em cada variável');
+  }
+
+  /* perfil categórico */
+  function cat() {
+    const C = CATS[catvar], M = segNames().map(k => C.data[k]);
+    $('cattitle').textContent = catmode === 'col' ? `Visão coluna: qual segmento mais concentra cada item de ${C.l.toLowerCase()}` : `Visão linha: como cada segmento distribui suas compras por ${C.l.toLowerCase()}`;
+    $('catheat').innerHTML = heatTable(segNames(), C.cols, M, catmode, { hue: catmode === 'col' ? 'blue' : 'orange', rot: C.cols.length > 8, dec: 1, sel, corner: '% das compras' });
+    $('catleg').innerHTML = legend(catmode === 'col' ? 'blue' : 'orange', catmode === 'col' ? 'Cor por coluna: compara os segmentos dentro de cada item' : 'Cor por linha: compara os itens dentro de cada segmento');
+  }
+
+  /* segmento */
+  function seg() {
+    const s = SEGS.find(x => x.k === focus);
+    $('seghead').innerHTML = `<h2 style="display:flex;align-items:center;gap:6px;font-size:1.25rem">${segDot(s)}${s.k}</h2>
+      <div>Regra: <span class="rule">${s.regra}</span> <span class="muted" style="font-size:.8rem">· ordem de teste: ${s.ordem}</span></div>
+      <p class="read">${s.leitura}</p>
+      <div class="seg-kpis">
+        <div><b>${fmt(s.n)}</b><span>clientes (${fmt(s.pc, 1)}%)</span></div>
+        <div><b>${fmt(s.vt / 1e6, 1)} mi</b><span>valor (${fmt(s.pv, 1)}%)</span></div>
+        <div><b>R$ ${fmt(s.vm)}</b><span>valor médio</span></div>
+        <div><b>${fmt(s.rec, 1)} d</b><span>recência</span></div>
+        <div><b>${fmt(s.fr, 1)}</b><span>frequência</span></div>
+        <div><b>R$ ${fmt(s.tk)}</b><span>ticket</span></div>
+      </div>
+      <div class="act"><b>Ação recomendada</b>${s.acao}</div>`;
+    const C = CATS.cat, i0 = segNames().indexOf(focus);
+    const mean = C.cols.map((c, j) => SEGS.reduce((a, g) => a + C.data[g.k][j], 0) / SEGS.length);
+    const D = C.cols.map((c, j) => ({ c, d: C.data[focus][j] - mean[j] })).sort((a, b) => b.d - a.d);
+    const rows = D.slice(0, 4).concat(D.slice(-3));
+    const m = Math.max(...rows.map(r => Math.abs(r.d)));
+    $('over').innerHTML = rows.map(r => {
+      const w = Math.abs(r.d) / m * 50;
+      return `<div class="dl"><div>${r.c}</div><div class="tr"><i style="${r.d >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:var(${r.d >= 0 ? '--pos' : '--neg'})"></i></div><div class="d">${r.d >= 0 ? '+' : '−'}${fmt(Math.abs(r.d), 1)}</div></div>`;
+    }).join('');
+    $('stacks').innerHTML = ['pag', 'canal', 'classe'].map(k => {
+      const V = CATS[k], row = V.data[focus];
+      return `<h3 style="margin-top:0">${V.l}</h3><div class="sbar">${row.map((v, j) => `<span style="flex:${v};background:var(--s${j % 6 + 1})" title="${V.cols[j]}: ${fmt(v, 1)}%">${v >= 9 ? fmt(v, 0) + '%' : ''}</span>`).join('')}</div>
+        <div class="skey">${V.cols.map((c, j) => `<span><i style="background:var(--s${j % 6 + 1})"></i>${c} ${fmt(row[j], 1)}%</span>`).join('')}</div><div style="height:14px"></div>`;
+    }).join('');
+  }
+
+  /* controles */
+  $('metric').innerHTML = NUM_COLS.map((c, i) => `<option value="${i}">${c.l}</option>`).join('');
+  $('metric').onchange = e => { metric = +e.target.value; num(); };
+  $('catvar').innerHTML = Object.keys(CATS).map(k => `<option value="${k}">${CATS[k].l}</option>`).join('');
+  $('catvar').onchange = e => { catvar = e.target.value; cat(); };
+  document.querySelector('.seg-toggle').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    catmode = b.dataset.m;
+    document.querySelectorAll('.seg-toggle button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    cat();
+  });
+  $('segsel').innerHTML = SEGS.map(s => `<option value="${s.k}">${s.k}</option>`).join('');
+  $('segsel').onchange = e => { focus = e.target.value; seg(); };
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab'); if (!b) return;
+    tab = b.dataset.t;
+    document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === b));
+    ['geral', 'num', 'cat', 'seg'].forEach(t => $('p-' + t).hidden = t !== tab);
+    renderAll();
+  });
+
+  function renderAll() {
+    chips(); kpis();
+    ({ geral, num, cat, seg })[tab]();
+  }
+  renderAll();
+})();
+</script>
+
+</body></html>
